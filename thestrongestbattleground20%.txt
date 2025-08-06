@@ -1,0 +1,625 @@
+local PLACE_ID = 10449761463
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+
+local accent = Color3.fromRGB(0,170,255)
+local dark = Color3.fromRGB(22,29,37)
+local midgray = Color3.fromRGB(47,53,65)
+local white = Color3.fromRGB(240,240,240)
+
+-- Clear old GUIs if present
+for _, gui in ipairs(PlayerGui:GetChildren()) do
+	if gui:IsA("ScreenGui") and (gui.Name == "AutoFightGUI" or gui.Name == "LoadingScreen") then
+		gui:Destroy()
+	end
+end
+
+-- Loading screen setup
+local loadingScreen = Instance.new("ScreenGui", PlayerGui)
+loadingScreen.Name = "LoadingScreen"
+local label = Instance.new("TextLabel", loadingScreen)
+label.Size = UDim2.new(1,0,1,0)
+label.BackgroundColor3 = Color3.new(0,0,0)
+label.BackgroundTransparency = 0.5
+label.TextColor3 = Color3.new(1,1,1)
+label.TextScaled = true
+label.Font = Enum.Font.GothamBold
+label.Text = "Loading u..."
+
+if game.PlaceId ~= PLACE_ID then
+	label.Text = "This script does not support this game."
+	wait(3)
+	loadingScreen:Destroy()
+	return
+end
+
+wait(1)
+loadingScreen:Destroy()
+
+-- Blur effect setup
+local Lighting = game:GetService("Lighting")
+local blurEffect = Instance.new("BlurEffect", Lighting)
+blurEffect.Size = 24
+
+-- Main GUI container
+local gui = Instance.new("ScreenGui", PlayerGui)
+gui.Name = "AutoFightGUI"
+gui.ResetOnSpawn = false
+
+-- Intro Frame
+local intro = Instance.new("Frame", gui)
+intro.Size = UDim2.new(0,420,0,200)
+intro.Position = UDim2.new(0.5,-210,0.5,-100)
+intro.BackgroundColor3 = dark
+intro.BackgroundTransparency = 0.06
+Instance.new("UICorner", intro).CornerRadius = UDim.new(0,18)
+local introStroke = Instance.new("UIStroke", intro)
+introStroke.Color = accent
+introStroke.Thickness = 2
+introStroke.Transparency = 0.8
+
+local introText = Instance.new("TextLabel", intro)
+introText.Size = UDim2.new(1,-38,0,80)
+introText.Position = UDim2.new(0,19,0,28)
+introText.Text = "This script is created by Corex hub official and Med."
+introText.TextColor3 = white
+introText.BackgroundTransparency = 1
+introText.Font = Enum.Font.GothamSemibold
+introText.TextSize = 23
+introText.TextWrapped = true
+
+local rainbowFrameStroke = Instance.new("UIStroke", intro)
+rainbowFrameStroke.Thickness = 2
+rainbowFrameStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+task.spawn(function()
+	local h = 0
+	while intro and intro.Parent do
+		h = (h + 1) % 360
+		local color = Color3.fromHSV(h / 360, 1, 1)
+		rainbowFrameStroke.Color = color
+		RunService.RenderStepped:Wait()
+	end
+end)
+
+-- Add rainbow border to introText
+local rainbowStroke = Instance.new("UIStroke", introText)
+rainbowStroke.Thickness = 2
+rainbowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+task.spawn(function()
+	local h = 0
+	while intro and intro.Parent do
+		h = (h + 1) % 360
+		local color = Color3.fromHSV(h / 360, 1, 1)
+		rainbowStroke.Color = color
+		RunService.RenderStepped:Wait()
+	end
+end)
+
+local buttonNice = Instance.new("TextButton", intro)
+buttonNice.Size = UDim2.new(0.45,0,0,44)
+buttonNice.Position = UDim2.new(0.06,0,1,-65)
+buttonNice.Text = "Nice."
+buttonNice.BackgroundColor3 = accent
+buttonNice.TextColor3 = dark
+buttonNice.Font = Enum.Font.GothamBold
+buttonNice.TextSize = 22
+Instance.new("UICorner", buttonNice).CornerRadius = UDim.new(0,13)
+
+local buttonNotNice = Instance.new("TextButton", intro)
+buttonNotNice.Size = UDim2.new(0.45,0,0,44)
+buttonNotNice.Position = UDim2.new(0.49,0,1,-65)
+buttonNotNice.Text = "Not Nice."
+buttonNotNice.BackgroundColor3 = midgray
+buttonNotNice.TextColor3 = white
+buttonNotNice.Font = Enum.Font.GothamBold
+buttonNotNice.TextSize = 22
+Instance.new("UICorner", buttonNotNice).CornerRadius = UDim.new(0,13)
+
+-- Main Frame (hidden at start)
+local mainFrame = Instance.new("Frame", gui)
+mainFrame.Size = UDim2.new(0, 600, 0, 400)
+mainFrame.Position = UDim2.new(0.5, -300, 0.5, -200)
+mainFrame.BackgroundColor3 = dark
+mainFrame.BackgroundTransparency = 0.04
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = false
+mainFrame.Active = true
+mainFrame.Draggable = true
+
+Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 18)
+
+local mainStroke = Instance.new("UIStroke", mainFrame)
+mainStroke.Color = accent
+mainStroke.Thickness = 1.2
+mainStroke.Transparency = 0.86
+
+local toggleButton = Instance.new("TextButton")
+toggleButton.Visible = false
+toggleButton.Name = "ToggleButton"
+toggleButton.Size = UDim2.new(0, 120, 0, 40)
+toggleButton.Position = UDim2.new(0, 15, 0, 15)
+toggleButton.BackgroundColor3 = accent
+toggleButton.TextColor3 = white
+toggleButton.Text = "Toggle UI"
+toggleButton.Font = Enum.Font.GothamSemibold
+toggleButton.TextSize = 18
+toggleButton.BorderSizePixel = 0
+toggleButton.AutoButtonColor = true
+toggleButton.Parent = gui
+Instance.new("UICorner", toggleButton).CornerRadius = UDim.new(0, 12)
+
+-- Drop shadow (optional)
+local shadow = Instance.new("Frame", toggleButton)
+shadow.Size = UDim2.new(1, 6, 1, 6)
+shadow.Position = UDim2.new(0, -3, 0, -3)
+shadow.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+shadow.BackgroundTransparency = 0.5
+shadow.ZIndex = toggleButton.ZIndex - 1
+shadow.BorderSizePixel = 0
+Instance.new("UICorner", shadow).CornerRadius = UDim.new(0, 12)
+
+toggleButton.MouseButton1Click:Connect(function()
+	mainFrame.Visible = not mainFrame.Visible
+	toggleButton.Text = mainFrame.Visible and "Hide UI" or "Show UI"
+end)
+
+local title = Instance.new("TextLabel", mainFrame)
+title.Size = UDim2.new(1, 0, 0, 36)
+title.Position = UDim2.new(0, 0, 0, 8)
+title.BackgroundTransparency = 1
+title.Text = "Auto Fight GUI"
+title.TextColor3 = accent
+title.Font = Enum.Font.GothamBold
+title.TextSize = 26
+
+local playerButton = Instance.new("TextButton", mainFrame)
+playerButton.Size = UDim2.new(1, -36, 0, 42)
+playerButton.Position = UDim2.new(0, 18, 0, 56)
+playerButton.Text = "Select Player"
+playerButton.BackgroundColor3 = midgray
+playerButton.TextColor3 = white
+playerButton.Font = Enum.Font.Gotham
+playerButton.TextSize = 18
+Instance.new("UICorner", playerButton).CornerRadius = UDim.new(0, 12)
+
+local startButton = Instance.new("TextButton", mainFrame)
+startButton.Size = UDim2.new(1, -36, 0, 46)
+startButton.Position = UDim2.new(0, 18, 0, 110)
+startButton.Text = "Start Auto Fight"
+startButton.BackgroundColor3 = accent
+startButton.TextColor3 = dark
+startButton.Font = Enum.Font.GothamBold
+startButton.TextSize = 20
+Instance.new("UICorner", startButton).CornerRadius = UDim.new(0, 14)
+
+-- FPS meter
+local fpsFrame = Instance.new("Frame", gui)
+fpsFrame.Size = UDim2.new(0, 300, 0, 40)
+fpsFrame.Position = UDim2.new(0.5, -150, 0, 10)
+fpsFrame.BackgroundColor3 = Color3.fromRGB(15, 16, 19)
+fpsFrame.BackgroundTransparency = 0.28
+fpsFrame.BorderSizePixel = 0
+fpsFrame.Visible = false
+Instance.new("UICorner", fpsFrame).CornerRadius = UDim.new(0, 15)
+
+local fpsLabel = Instance.new("TextLabel", fpsFrame)
+fpsLabel.Size = UDim2.new(1, -20, 1, 0)
+fpsLabel.Position = UDim2.new(0, 10, 0, 0)
+fpsLabel.BackgroundTransparency = 1
+fpsLabel.Font = Enum.Font.GothamSemibold
+fpsLabel.TextSize = 18
+fpsLabel.TextColor3 = accent
+fpsLabel.TextXAlignment = Enum.TextXAlignment.Left
+fpsLabel.Text = "Loaded / FPS: 0 / Made by Corex and Med"
+
+local frameCount = 0
+local lastTick = tick()
+RunService.RenderStepped:Connect(function()
+	frameCount = frameCount + 1
+	local now = tick()
+	if now - lastTick >= 1 then
+		local fps = frameCount / (now - lastTick)
+		frameCount = 0
+		lastTick = now
+		fpsLabel.Text = ("Loaded / FPS: %d / Made by Corex and Med"):format(fps)
+	end
+end)
+
+
+-- Fixed tweenTransparency function
+local function tweenTransparency(instances, val, duration)
+	for _, inst in pairs(instances) do
+		local props = {}
+		if inst:IsA("TextLabel") or inst:IsA("TextButton") then
+			props.TextTransparency = val
+			props.TextStrokeTransparency = val
+			props.BackgroundTransparency = val
+		elseif inst:IsA("Frame") then
+			props.BackgroundTransparency = val
+		elseif inst:IsA("ImageLabel") then
+			props.ImageTransparency = val
+		elseif inst:IsA("UIStroke") then
+			props.Transparency = val
+		end
+		if next(props) then
+			TweenService:Create(inst, TweenInfo.new(duration or 0.25), props):Play()
+		end
+	end
+end
+
+buttonNice.MouseButton1Click:Connect(function()
+	-- Fade out first intro GUI elements smoothly
+	tweenTransparency({intro, introText, buttonNice, buttonNotNice}, 1, 0.7)
+	
+	-- Tween blur effect out on first intro
+	local tween = TweenService:Create(blurEffect, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = 0})
+	tween:Play()
+	tween.Completed:Wait()
+	
+	blurEffect:Destroy()
+	
+	-- Hide first intro for now (will fade in new prompt)
+	intro.Visible = false
+
+	-- Create second intro frame UI asking version choice
+	local versionFrame = Instance.new("Frame", gui)
+	versionFrame.Size = UDim2.new(0, 420, 0, 150)
+	versionFrame.Position = UDim2.new(0.5, -210, 0.5, -75)
+	versionFrame.BackgroundColor3 = dark
+	versionFrame.BackgroundTransparency = 0.06
+	versionFrame.Visible = false
+	Instance.new("UICorner", versionFrame).CornerRadius = UDim.new(0, 18)
+	local versionStroke = Instance.new("UIStroke", versionFrame)
+	versionStroke.Color = accent
+	versionStroke.Thickness = 2
+	versionStroke.Transparency = 0.8
+
+	-- Title Text
+	local versionText = Instance.new("TextLabel", versionFrame)
+	versionText.Size = UDim2.new(1, -38, 0, 60)
+	versionText.Position = UDim2.new(0, 19, 0, 15)
+	versionText.Text = "What u want version?"
+	versionText.TextColor3 = white
+	versionText.BackgroundTransparency = 1
+	versionText.Font = Enum.Font.GothamSemibold
+	versionText.TextSize = 26
+	versionText.TextWrapped = true
+	versionText.TextYAlignment = Enum.TextYAlignment.Center
+
+	-- Buttons
+	local newLoaderButton = Instance.new("TextButton", versionFrame)
+	newLoaderButton.Size = UDim2.new(0.45, 0, 0, 44)
+	newLoaderButton.Position = UDim2.new(0.05, 0, 1, -60)
+	newLoaderButton.Text = "New Loader"
+	newLoaderButton.BackgroundColor3 = accent
+	newLoaderButton.TextColor3 = dark
+	newLoaderButton.Font = Enum.Font.GothamBold
+	newLoaderButton.TextSize = 22
+	newLoaderButton.AutoButtonColor = true
+	Instance.new("UICorner", newLoaderButton).CornerRadius = UDim.new(0, 13)
+
+	local oldLoaderButton = Instance.new("TextButton", versionFrame)
+	oldLoaderButton.Size = UDim2.new(0.45, 0, 0, 44)
+	oldLoaderButton.Position = UDim2.new(0.5, 0, 1, -60)
+	oldLoaderButton.Text = "Old Loader"
+	oldLoaderButton.BackgroundColor3 = midgray
+	oldLoaderButton.TextColor3 = white
+	oldLoaderButton.Font = Enum.Font.GothamBold
+	oldLoaderButton.TextSize = 22
+	oldLoaderButton.AutoButtonColor = true
+	Instance.new("UICorner", oldLoaderButton).CornerRadius = UDim.new(0, 13)
+
+	-- Make versionFrame visible with fade in
+	versionFrame.Visible = true
+	tweenTransparency({versionFrame, versionText, newLoaderButton, oldLoaderButton}, 0, 0.7)
+
+	-- New Loader click
+	newLoaderButton.MouseButton1Click:Connect(function()
+    -- Fade out version frame UI
+    tweenTransparency({versionFrame, versionText, newLoaderButton, oldLoaderButton}, 1, 0.7)
+    wait(0.7)
+    versionFrame:Destroy()
+
+    -- Make FPS GUI persistent before loading new loader
+    fpsFrame.Parent = PlayerGui -- ensure it stays inside PlayerGui
+
+    -- Load new loader script without destroying FPS GUI
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/gamerscripter90/Lasern/main/Lasern.txt"))()
+
+    -- Optionally, bring fpsFrame to front or set visible
+    fpsFrame.Visible = true
+end)
+
+
+	-- Old Loader click
+	oldLoaderButton.MouseButton1Click:Connect(function()
+		-- Fade out version frame UI
+		tweenTransparency({versionFrame, versionText, newLoaderButton, oldLoaderButton}, 1, 0.7)
+		wait(0.7)
+		versionFrame:Destroy()
+		-- Fade in main UI and FPS frame and toggle button as before
+		mainFrame.Visible = true
+		fpsFrame.Visible = true
+		toggleButton.Visible = true
+		tweenTransparency({mainFrame}, 0, 0.3)
+	end)
+end)
+
+
+buttonNotNice.MouseButton1Click:Connect(function()
+	LocalPlayer:Kick("You clicked Not Nice. You have been kicked.")
+end)
+
+local playerList = {}
+local playerIndex = 1
+local selectedPlayer = nil
+
+playerButton.MouseButton1Click:Connect(function()
+	playerList = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer then
+			table.insert(playerList, p)
+		end
+	end
+	if #playerList == 0 then
+		selectedPlayer = nil
+		playerButton.Text = "No Players"
+		return
+	end
+	playerIndex = (playerIndex % #playerList) + 1
+	selectedPlayer = playerList[playerIndex]
+	playerButton.Text = "Target: " .. selectedPlayer.Name
+end)
+
+local toggled = false
+local trackingConnection = nil
+
+startButton.MouseButton1Click:Connect(function()
+	if selectedPlayer == nil then
+		startButton.Text = "Select a Player first"
+		wait(1)
+		startButton.Text = "Start Auto Fight"
+		return
+	end
+	
+	toggled = not toggled
+	print("Toggled:", toggled)
+
+	if toggled then
+		startButton.Text = "Stop Auto Fight"
+		startButton.BackgroundColor3 = Color3.fromRGB(220, 30, 30)
+
+		trackingConnection = RunService.RenderStepped:Connect(function()
+			if not (toggled and selectedPlayer and selectedPlayer.Character and selectedPlayer.Character:FindFirstChild("HumanoidRootPart")) then
+				print("RenderStepped: Missing components, skipping")
+				return
+			end
+
+			local humanoid = selectedPlayer.Character:FindFirstChild("Humanoid")
+			if humanoid and humanoid.Health <= 0 then
+				print("Target is dead, stopping")
+				toggled = false
+				startButton.Text = "Start Auto Fight"
+				startButton.BackgroundColor3 = accent
+				if trackingConnection then
+					trackingConnection:Disconnect()
+					trackingConnection = nil
+				end
+				return
+			end
+
+			local targetHRP = selectedPlayer.Character.HumanoidRootPart
+			local myChar = LocalPlayer.Character
+			if not myChar then
+				print("LocalPlayer character missing")
+				return
+			end
+			local myHRP = myChar:FindFirstChild("HumanoidRootPart")
+			if myHRP then
+				myHRP.CFrame = CFrame.new(targetHRP.Position - targetHRP.CFrame.LookVector * 5, targetHRP.Position)
+			else
+				print("LocalPlayer HumanoidRootPart missing")
+			end
+		end)
+
+		-- Auto key pressing
+		task.spawn(function()
+			while toggled do
+				for i = 1, 4 do
+					VirtualInputManager:SendKeyEvent(true, tostring(i), false, game)
+					wait(0.05)
+					VirtualInputManager:SendKeyEvent(false, tostring(i), false, game)
+					wait(0.1)
+				end
+			end
+		end)
+	else
+		print("Stopping auto fight")
+		startButton.Text = "Start Auto Fight"
+		startButton.BackgroundColor3 = accent
+		if trackingConnection then
+			trackingConnection:Disconnect()
+			trackingConnection = nil
+		end
+	end
+end)
+
+local espButton = Instance.new("TextButton")
+espButton.Size = UDim2.new(1, -36, 0, 38) -- Slightly taller for modern padding
+espButton.Position = UDim2.new(0, 18, 0, 166)
+espButton.BackgroundColor3 = accent
+espButton.TextColor3 = white
+espButton.Text = "ESP (Highlight Players)"
+espButton.Parent = mainFrame
+espButton.Font = Enum.Font.GothamBold
+espButton.TextSize = 18
+espButton.BorderSizePixel = 0
+espButton.AutoButtonColor = true
+espButton.ZIndex = 2
+espButton.TextStrokeTransparency = 0.9 -- Optional for a slightly bolder look
+
+-- Rounded corners (modern look)
+local espUICorner = Instance.new("UICorner")
+espUICorner.CornerRadius = UDim.new(0, 14)
+espUICorner.Parent = espButton
+
+-- Drop shadow for modern depth (optional)
+local espShadow = Instance.new("Frame")
+espShadow.Size = espButton.Size + UDim2.new(0, 8, 0, 8)
+espShadow.Position = espButton.Position + UDim2.new(0, -4, 0, -4)
+espShadow.BackgroundColor3 = Color3.fromRGB(10, 10, 20)
+espShadow.BackgroundTransparency = 0.75
+espShadow.BorderSizePixel = 0
+espShadow.ZIndex = 1
+espShadow.Parent = mainFrame
+local espShadowCorner = Instance.new("UICorner")
+espShadowCorner.CornerRadius = UDim.new(0, 16)
+espShadowCorner.Parent = espShadow
+
+-- Ensure ESP button is above the shadow
+espButton.ZIndex = 2
+espButton.Parent = mainFrame
+
+-- Hover effect (optional, for an interactive modern feel)
+espButton.MouseEnter:Connect(function()
+    espButton.BackgroundColor3 = accent:lerp(Color3.fromRGB(120,210,255), 0.25) -- lighter blue
+end)
+espButton.MouseLeave:Connect(function()
+    espButton.BackgroundColor3 = accent
+end)
+
+
+-- ESP toggle flag
+local espEnabled = false
+
+local RunService = game:GetService("RunService")
+
+local function createESPForPlayer(character)
+	if character and character:FindFirstChild("Head") and not character:FindFirstChild("ESPName") then
+		-- Create BillboardGui for name tag
+		local nameBillboard = Instance.new("BillboardGui")
+		nameBillboard.Name = "ESPName"
+		nameBillboard.Size = UDim2.new(0, 200, 0, 60) -- extra height for health bar
+		nameBillboard.StudsOffset = Vector3.new(0, 3, 0)
+		nameBillboard.Adornee = character.Head
+		nameBillboard.AlwaysOnTop = true
+
+		-- Name label
+		local nameLabel = Instance.new("TextLabel")
+		nameLabel.Size = UDim2.new(1, 0, 0, 30)
+		nameLabel.Position = UDim2.new(0, 0, 0, 0)
+		nameLabel.BackgroundTransparency = 1
+		nameLabel.TextColor3 = Color3.fromRGB(0, 170, 255)
+		nameLabel.Font = Enum.Font.GothamBold
+		nameLabel.TextScaled = true
+		nameLabel.Text = character.Name
+		nameLabel.Parent = nameBillboard
+
+		-- Health bar background (gray bar)
+		local healthBarBG = Instance.new("Frame")
+		healthBarBG.Position = UDim2.new(0, 0, 0, 35)
+		healthBarBG.Size = UDim2.new(1, 0, 0, 6)
+		healthBarBG.BackgroundColor3 = Color3.fromRGB(50, 50, 50) -- dark gray bg
+		healthBarBG.BorderSizePixel = 0
+		healthBarBG.Parent = nameBillboard
+		Instance.new("UICorner", healthBarBG).CornerRadius = UDim.new(0, 3)
+
+		-- Health bar fill (blue bar)
+		local healthBarFill = Instance.new("Frame")
+		healthBarFill.Position = UDim2.new(0, 0, 0, 0)
+		healthBarFill.Size = UDim2.new(1, 0, 1, 0)
+		healthBarFill.BackgroundColor3 = Color3.fromRGB(0, 170, 255) -- blue fill
+		healthBarFill.BorderSizePixel = 0
+		healthBarFill.Parent = healthBarBG
+		Instance.new("UICorner", healthBarFill).CornerRadius = UDim.new(0, 3)
+
+		nameBillboard.Parent = character
+
+		-- Create Highlight box
+		local highlight = Instance.new("Highlight")
+		highlight.Name = "ESPBox"
+		highlight.FillColor = Color3.fromRGB(0, 122, 255)
+		highlight.OutlineColor = Color3.new(1, 1, 1)
+		highlight.FillTransparency = 0.7
+		highlight.OutlineTransparency = 0.1
+		highlight.Adornee = character
+		highlight.Parent = character
+
+		-- Update health bar in real-time
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			-- Create a connection to update health bar
+			local conn
+			conn = RunService.Heartbeat:Connect(function()
+				if not humanoid or humanoid.Health <= 0 or not character.Parent then
+					-- Cleanup when dead or character disappears
+					healthBarFill.Size = UDim2.new(0, 0, 1, 0)
+					if conn then
+						conn:Disconnect()
+						conn = nil
+					end
+					return
+				end
+				local healthPercent = math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1)
+				healthBarFill.Size = UDim2.new(healthPercent, 0, 1, 0)
+			end)
+
+			-- Disconnect update when character is removed
+			character.AncestryChanged:Connect(function(_, parent)
+				if not parent and conn then
+					conn:Disconnect()
+					conn = nil
+				end
+			end)
+		end
+	end
+end
+
+-- Function to remove ESP from all players
+local function removeAllESP()
+	for _, player in pairs(game.Players:GetPlayers()) do
+		if player.Character then
+			local espName = player.Character:FindFirstChild("ESPName")
+			if espName then
+				espName:Destroy()
+			end
+			local espBox = player.Character:FindFirstChild("ESPBox")
+			if espBox then
+				espBox:Destroy()
+			end
+		end
+	end
+end
+
+-- ESP button click logic
+espButton.MouseButton1Click:Connect(function()
+	espEnabled = not espEnabled
+	if espEnabled then
+		espButton.Text = "ESP ON"
+		for _, player in pairs(game.Players:GetPlayers()) do
+			if player ~= LocalPlayer and player.Character then
+				createESPForPlayer(player.Character)
+			end
+		end
+	else
+		espButton.Text = "ESP (Highlight Players)"
+		removeAllESP()
+	end
+end)
+
+-- Automatically add ESP to new players and respawns, only if ESP is enabled
+game.Players.PlayerAdded:Connect(function(player)
+	player.CharacterAdded:Connect(function(character)
+		wait(1)
+		if espEnabled then
+			createESPForPlayer(character)
+		end
+	end)
+end)
